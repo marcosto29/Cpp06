@@ -7,20 +7,11 @@
 # include <climits>
 # include <cerrno>
 # include <cmath>
+# include <cfloat>
 
 class ScalarConverter
 {
 	public:
-		// Constructors
-		ScalarConverter();
-		ScalarConverter(const ScalarConverter &copy);
-		
-		// Destructor
-		~ScalarConverter();
-		
-		// Operators
-		ScalarConverter & operator=(const ScalarConverter &assign);
-
 		//functions
 		static void convert(char *literal);
 	private:

@@ -1,16 +1,6 @@
 #include "ScalarConverter.hpp"
 #include <cfloat>
 
-//CONVERTERS
-void    NumberToChar(int number)
-{
-    std::cout << "char: ";
-	if (number < 32 || number > 126)
-		std::cout << "Non displayable" << std::endl;
-    else
-	    std::cout << static_cast<char>(number) << std::endl;
-}
-
 bool hasDecimalMarker(const char *literal)
 {
     for (int i = 0; literal[i] != '\0'; ++i)
@@ -21,13 +11,52 @@ bool hasDecimalMarker(const char *literal)
     return false;
 }
 
-//WHOLE NUMBER
+bool isPseudoLiteral(const std::string &literal)
+{
+    return literal == "nan" || literal == "nanf"
+        || literal == "+inf" || literal == "+inff"
+        || literal == "-inf" || literal == "-inff";
+}
+
+void NumberToChar(int number)
+{
+    std::cout << "char: ";
+    if (number < 32 || number > 126)
+        std::cout << "Non displayable" << std::endl;
+    else
+        std::cout << "'" << static_cast<char>(number) << "'" << std::endl;
+}
+
+void printFloat(float value, bool whole)
+{
+    if (whole)
+    {
+        std::cout.setf(std::ios::fixed);
+        std::cout.precision(1);
+    }
+    std::cout << value << 'f' << std::endl;
+    std::cout.unsetf(std::ios::fixed);
+    std::cout.precision(6);
+}
+
+void printDouble(double value, bool whole)
+{
+    if (whole)
+    {
+        std::cout.setf(std::ios::fixed);
+        std::cout.precision(1);
+    }
+    std::cout << value;
+    std::cout.unsetf(std::ios::fixed);
+    std::cout.precision(6);
+}
+
 void CastWholeNumber(long number)
 {
     if (number < INT_MIN || number > INT_MAX)
     {
-        std::cout << "char: non displayable" << std::endl;
-        std::cout << "int: too long" << std::endl;
+        std::cout << "char: impossible" << std::endl;
+        std::cout << "int: impossible" << std::endl;
     }
     else
     {
@@ -36,23 +65,25 @@ void CastWholeNumber(long number)
         std::cout << "int: " << intNumber << std::endl;
     }
 
-    std::cout << "float: " << static_cast<float>(number) << ".0f" << std::endl;
-    std::cout << "double: " << static_cast<double>(number) << ".0" << std::endl;
+    std::cout << "float: ";
+    printFloat(static_cast<float>(number), true);
+
+    std::cout << "double: ";
+    printDouble(static_cast<double>(number), true);
+    std::cout << std::endl;
 }
 
-//DECIMAL NUMBER
-void    CastDecimalNumber(double number)
+void CastDecimalNumber(double number)
 {
-    bool finite = number <= DBL_MAX && number >= -DBL_MAX;
+    bool finite = number <= DBL_MAX && number >= -DBL_MAX;   // false con nan
     bool intPossible = finite
         && number > static_cast<double>(INT_MIN) - 1.0
         && number < static_cast<double>(INT_MAX) + 1.0;
-    bool isWhole = false;
+    bool isWhole = finite && number == static_cast<double>(static_cast<long>(number));
 
     if (intPossible)
     {
         int intNumber = static_cast<int>(number);
-        isWhole = (number == intNumber);
         NumberToChar(intNumber);
         std::cout << "int: " << intNumber << std::endl;
     }
@@ -66,19 +97,16 @@ void    CastDecimalNumber(double number)
         std::cout << "float: impossible" << std::endl;
     else
     {
-        std::cout << "float: " << static_cast<float>(number);
-        if (isWhole)
-            std::cout << ".0";
-        std::cout << "f" << std::endl;
+        std::cout << "float: ";
+        printFloat(static_cast<float>(number), isWhole);
     }
 
     if (!finite)
         std::cout << "double: impossible" << std::endl;
     else
     {
-        std::cout << "double: " << number;
-        if (isWhole)
-            std::cout << ".0";
+        std::cout << "double: ";
+        printDouble(number, isWhole);
         std::cout << std::endl;
     }
 }
@@ -110,7 +138,7 @@ void    StringToFloat(std::string str)
         std::cout << "impossible" << std::endl;
 }
 
-void    CastString(std::string str)
+void CastString(const std::string &str)
 {
     std::cout << "char: impossible" << std::endl;
     std::cout << "int: impossible" << std::endl;
@@ -118,54 +146,10 @@ void    CastString(std::string str)
     StringToDouble(str);
 }
 
-// Constructors
-ScalarConverter::ScalarConverter()
-{
-	std::cout << "\e[0;33mDefault Constructor called of ScalarConverter\e[0m" << std::endl;
-}
-
-ScalarConverter::ScalarConverter(const ScalarConverter &copy)
-{
-	(void) copy;
-	std::cout << "\e[0;33mCopy Constructor called of ScalarConverter\e[0m" << std::endl;
-}
-
-// Destructor
-ScalarConverter::~ScalarConverter()
-{
-	std::cout << "\e[0;31mDestructor called of ScalarConverter\e[0m" << std::endl;
-}
-
-// Operators
-ScalarConverter & ScalarConverter::operator=(const ScalarConverter &assign)
-{
-	(void) assign;
-	return *this;
-}
-
-bool IsPseudoLiteral(const std::string &literal)
-{
-    return literal == "nan" || literal == "nanf"
-        || literal == "+inf" || literal == "+inff"
-        || literal == "-inf" || literal == "-inff";
-}
-
-bool isWholeNumber(char* literal)
-{
-    for (int i = 0; literal[i] != '\0'; ++i)
-    {
-        if (literal[i] == '.' 
-            || literal[i] == 'e' || literal[i] == 'E'
-        )
-            return false;
-    }
-    return true;
-}
-
 //functions
-void ScalarConverter::convert(char* literal)
+void ScalarConverter::convert(char *literal)
 {
-    if (IsPseudoLiteral(literal))
+    if (isPseudoLiteral(literal))
     {
         CastString(literal);
         return;
@@ -178,9 +162,7 @@ void ScalarConverter::convert(char* literal)
     bool decimalMarker = hasDecimalMarker(literal);
     bool validEnd = (*end == '\0') || (hasF && decimalMarker);
 
-    if (end == literal 
-        || !validEnd
-    )
+    if (end == literal || !validEnd)
     {
         if (literal[0] != '\0' && literal[1] == '\0')
             CastWholeNumber(static_cast<unsigned char>(literal[0]));
@@ -188,7 +170,8 @@ void ScalarConverter::convert(char* literal)
             CastString(literal);
         return;
     }
-    if (isWholeNumber(literal) == true)
+
+    if (!decimalMarker)
     {
         errno = 0;
         char *intEnd;
